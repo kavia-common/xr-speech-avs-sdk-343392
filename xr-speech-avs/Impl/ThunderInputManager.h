@@ -46,7 +46,16 @@
 #include <IPCServerSampleApp/SampleApplication.h>
 #endif
 
+#include <AVSCommon/SDKInterfaces/StateProviderInterface.h>
+
 #include <atomic>
+
+/// The namespace for this capability agent.
+static const std::string NAMESPACE_APP_STATE_REPORTER{"Alexa.ApplicationStateReporter"};
+/// Property name for Alexa.ApplicationStateReporter
+static const std::string APP_STATE_REPORTER_PROPERTY{"ForegroundApplication"};
+
+static const alexaClientSDK::avsCommon::avs::NamespaceAndName APPLICATION_STATE{NAMESPACE_APP_STATE_REPORTER, APP_STATE_REPORTER_PROPERTY};
 
 /// Observes user input from the console and notifies the interaction manager of the user's intentions.
 class ThunderInputManager
@@ -60,12 +69,13 @@ class ThunderInputManager
     public alexaClientSDK::avsCommon::sdkInterfaces::MessageObserverInterface,
     public alexaClientSDK::avsCommon::sdkInterfaces::ConnectionStatusObserverInterface,
     public alexaClientSDK::acsdkAlertsInterfaces::AlertObserverInterface,
-    public alexaClientSDK::avsCommon::sdkInterfaces::GUIActivityEventObserverInterface
+    public alexaClientSDK::avsCommon::sdkInterfaces::GUIActivityEventObserverInterface,
+    public alexaClientSDK::avsCommon::sdkInterfaces::StateProviderInterface
 {
     public:
         static std::unique_ptr<ThunderInputManager> create(std::shared_ptr<alexaClientSDK::sampleApplications::common::InteractionManager> interactionManager);
 #if defined(ENABLE_SMART_SCREEN_SUPPORT)
-        static std::unique_ptr<ThunderInputManager> create(std::shared_ptr<alexaClientSDK::sampleApplications::ipcServerSampleApp::gui::GUIManager> guiManager);
+        static std::unique_ptr<ThunderInputManager> create(std::shared_ptr<alexaClientSDK::avsCommon::sdkInterfaces::ContextManagerInterface> ContextManager);
 #endif
         avsvirtualkeyinput::virtualkeyinput keyInput;
         skillmapper::voiceToApps vta;
@@ -84,6 +94,7 @@ class ThunderInputManager
         void clearRenderTemplateCard() override;
         void renderPlayerInfoCard(const std::string &jsonPayload, TemplateRuntimeObserverInterface::AudioPlayerInfo info) override;
         void clearPlayerInfoCard() override;
+        void provideState(const alexaClientSDK::avsCommon::avs::CapabilityTag& stateProviderName, unsigned int stateRequestToken) override;
 
         int handleVSKDirective(const rapidjson::Document &document);
         void NotifyDialogUXStateChanged(DialogUXState newState);
@@ -103,7 +114,7 @@ class ThunderInputManager
         
         ThunderInputManager(std::shared_ptr<alexaClientSDK::sampleApplications::common::InteractionManager> interactionManager);
 #if defined(ENABLE_SMART_SCREEN_SUPPORT)
-        ThunderInputManager(std::shared_ptr<alexaClientSDK::sampleApplications::ipcServerSampleApp::gui::GUIManager> guiManager);
+        ThunderInputManager(std::shared_ptr<alexaClientSDK::avsCommon::sdkInterfaces::ContextManagerInterface> ContextManager);
 #endif
         void onConnectionStatusChanged(const alexaClientSDK::avsCommon::sdkInterfaces::ConnectionStatusObserverInterface::Status status, const alexaClientSDK::avsCommon::sdkInterfaces::ConnectionStatusObserverInterface::ChangedReason reason) override;
         void onAuthStateChange(AuthObserverInterface::State newState, AuthObserverInterface::Error newError) override;
@@ -117,13 +128,16 @@ class ThunderInputManager
 #if defined(ENABLE_SMART_SCREEN_SUPPORT)
         std::shared_ptr<alexaClientSDK::sampleApplications::ipcServerSampleApp::gui::GUIManager> m_guiManager;
 #endif
+        std::shared_ptr<alexaClientSDK::avsCommon::sdkInterfaces::ContextManagerInterface> m_ContextManager;
+        
         std::atomic_bool m_limitedInteraction;
         
         std::string m_currentDialogUXState;
         std::string m_GUIActivityState;
         std::string m_GUIManagerActivityState;
-        
-        
+                
         bool AlertActive;
+    public:
+        std::string m_CurrentAppState;
 };
 

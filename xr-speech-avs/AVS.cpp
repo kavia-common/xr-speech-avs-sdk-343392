@@ -320,7 +320,27 @@ bool Voice_send_msg_to_server(const char *msg)
                 XLOGD_ERROR("parse Namespace ERR: reason=NamespaceTagMissing\n");
                 return false;
             }
-
+            
+            if((strcmp(NameSpaceData.c_str(),"Alexa.ApplicationStateReporter") == 0) || (strcmp(NameSpaceData.c_str(),"Alexa.PlaybackStateReporter") == 0) || (strcmp(NameSpaceData.c_str(),"Alexa.PowerController") == 0)){
+               XLOGD_INFO("Change Application state report....!!!\n");
+               std::string EvtName = "";
+               std::string EvtValue = "";
+               
+                if (!retrieveValue(Header_It->value, "name", &EvtName)) {
+                    XLOGD_ERROR("parse Namespace ERR: reason=NamespaceTagMissing\n");
+                    return false;
+                }
+                if (!retrieveValue(Header_It->value, "value", &EvtValue)) {
+                    XLOGD_ERROR("parse Namespace ERR: reason=NamespaceTagMissing\n");
+                    return false;
+                }
+                if (AvsSmartScreen) {
+                    AvsSmartScreen->ChangeReport(NameSpaceData,EvtName,EvtValue);
+                }
+                return true;
+               
+            }
+            
             if(strcmp(NameSpaceData.c_str(),"Speaker") == 0){
                XLOGD_INFO("Change speaker setting....!!!\n");
 
