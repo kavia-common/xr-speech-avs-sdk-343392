@@ -457,9 +457,18 @@ void ThunderInputManager::onAlertStateChange(const alexaClientSDK::acsdkAlertsIn
             AlertActive = false;
             XLOGD_DEBUG("Alert is not active");
     }
+    char sched_time[30];
+    std::time_t now_c = std::chrono::system_clock::to_time_t(alertInfo.scheduledTime);
+    std::tm now_tm = *std::localtime(&now_c);
+    strftime(sched_time, sizeof(sched_time), "%x-%I:%M%p", &now_tm);
+    
     std::string param;
     param.append("{\"type\":\"");
     param.append(alexaClientSDK::acsdkAlertsInterfaces::AlertObserverInterface::typeToString(alertInfo.type));
+    param.append("\",\"label\":\"");
+    param.append(alertInfo.label.value());
+    param.append("\",\"scheduledTime\":\"");
+    param.append(sched_time);
     param.append("\",\"currentState\":\"");
     param.append(alexaClientSDK::acsdkAlertsInterfaces::AlertObserverInterface::stateToString(alertInfo.state));
     param.append("\",\"active\":");
