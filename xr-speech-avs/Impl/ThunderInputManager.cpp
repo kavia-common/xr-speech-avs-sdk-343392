@@ -27,29 +27,32 @@
 
 #include "ThunderInputManager.h"
 
+
 using namespace alexaClientSDK::avsCommon::sdkInterfaces;
 
 #if defined(ENABLE_SMART_SCREEN_SUPPORT)
     std::unique_ptr<ThunderInputManager>
-ThunderInputManager::create(std::shared_ptr<alexaClientSDK::sampleApplications::ipcServerSampleApp::gui::GUIManager> guiManager)
+ThunderInputManager::create(std::shared_ptr<alexaClientSDK::avsCommon::sdkInterfaces::ContextManagerInterface> ContextManager)
 {
-    if (!guiManager) {
-        XLOGD_ERROR("Invalid guiManager passed to ThunderInputManager");
+    if (!ContextManager) {
+        XLOGD_ERROR("Invalid ContextManager passed to ThunderInputManager");
         return nullptr;
     }
-    return std::unique_ptr<ThunderInputManager>(new ThunderInputManager(guiManager));
+    return std::unique_ptr<ThunderInputManager>(new ThunderInputManager(ContextManager));
 }
 
-ThunderInputManager::ThunderInputManager(std::shared_ptr<alexaClientSDK::sampleApplications::ipcServerSampleApp::gui::GUIManager>
-        guiManager)
+ThunderInputManager::ThunderInputManager(std::shared_ptr<alexaClientSDK::avsCommon::sdkInterfaces::ContextManagerInterface>
+        ContextManager)
 : m_limitedInteraction{ false }
 , m_playerState{alexaClientSDK::avsCommon::avs::PlayerActivity::IDLE}
 , m_interactionManager{ nullptr }
 , m_guiManager{ nullptr }
+, m_ContextManager{ContextManager}
 , AlertActive{ false }
 , m_currentDialogUXState{"unknown"}
 , m_GUIActivityState{"UNKNOWN"}
 , m_GUIManagerActivityState{"UNKNOWN"}
+, m_CurrentAppState{"{\"foregroundApplication\": {\"id\":\"\",\"version\":\"\",\"type\":\"vsk\",\"metadata\":{\"categories\":[\"OTHER\"],\"isVisible\":false}}}"}
 {
     XLOGD_DEBUG("Parsing VoiceToApps LEDs...");
     m_vtaFlag = vta.ioParse();
@@ -518,3 +521,17 @@ void ThunderInputManager::sendStateReport(std::string state_reporter, std::strin
     param.append("}");
     avs_server_msg(param.c_str(), (unsigned long)param.length());
 }
+
+void ThunderInputManager::provideState(const alexaClientSDK::avsCommon::avs::CapabilityTag& stateProviderName, unsigned int stateRequestToken)
+{
+    if(m_ContextManager){
+        if(stateProviderName.name != APP_STATE_REPORTER_PROPERTY) {
+            m_ContextManager->provideStateUnavailableResponse(stateProviderName, stateRequestToken, false);
+            return;
+        }
+        XLOGD_DEBUG("provide state for application state reporter =%s",m_CurrentAppState.c_str());
+        m_ContextManager->provideStateResponse(stateProviderName, alexaClientSDK::avsCommon::avs::CapabilityState(m_CurrentAppState), stateRequestToken);
+    } 
+    
+}
+

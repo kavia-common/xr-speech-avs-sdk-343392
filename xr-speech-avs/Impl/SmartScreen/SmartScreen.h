@@ -28,11 +28,19 @@
 #include "ThunderInputManager.h"
 #include <VoiceToApps/VoiceToApps.h>
 #include <VoiceToApps/VideoSkillInterface.h>
+#include <AVSCommon/SDKInterfaces/ContextManagerInterface.h>
+#include <AVSCommon/AVS/NamespaceAndName.h>
+#include <AVSCommon/AVS/StateRefreshPolicy.h>
+
+#include <AVSCommon/SDKInterfaces/Endpoints/EndpointIdentifier.h>
+#include <AVSCommon/AVS/CapabilityTag.h>
+#include <AVSCommon/AVS/CapabilityState.h>
+#include <AVSCommon/SDKInterfaces/AlexaStateChangeCauseType.h>
 
 #include <vector>
 
 class SmartScreen
-: private alexaClientSDK::sampleApplications::ipcServerSampleApp::SampleApplication {
+: private alexaClientSDK::sampleApplications::ipcServerSampleApp::SampleApplication{
     public:
         SmartScreen()
             : v_writer(nullptr)
@@ -70,6 +78,7 @@ class SmartScreen
         void ChangeVolume(int8_t volume,bool mute);
         void ChangeDeviceSettings(char* setting_type, void* value);
         void DismissActiveAlert();
+        void ChangeReport(std::string Namespace,std::string EvtName,std::string EvtValue);
 
     private:
         std::shared_ptr<ThunderInputManager> m_thunderInputManager;
@@ -77,6 +86,7 @@ class SmartScreen
         std::shared_ptr<alexaClientSDK::avsCommon::avs::AudioInputStream::Writer> v_writer;
         std::shared_ptr<InteractionHandler<alexaClientSDK::sampleApplications::ipcServerSampleApp::gui::GUIManager>> aspInputInteractionHandler;
         std::shared_ptr<alexaClientSDK::avsCommon::sdkInterfaces::SpeakerManagerInterface> speakerManagerInterface;
+        std::shared_ptr<alexaClientSDK::avsCommon::sdkInterfaces::ContextManagerInterface> contextManagerInterface;
         bool m_isStarted;
 };
 

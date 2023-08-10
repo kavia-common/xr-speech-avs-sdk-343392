@@ -41,6 +41,7 @@
 #include <AVSCommon/SDKInterfaces/SpeakerManagerInterface.h>
 #include <AVSCommon/SDKInterfaces/ChannelVolumeInterface.h>
 
+
 /// The amount of audio data to keep in the ring buffer.
 static const std::chrono::seconds AMOUNT_OF_AUDIO_DATA_IN_BUFFER = std::chrono::seconds(15);
 
@@ -141,8 +142,10 @@ bool SmartScreen::CreataDataStream()
 bool SmartScreen::InitThunderInputManager()
   { 
     XLOGD_INFO(" InitThunderInputManager....");   
+    
+    contextManagerInterface = m_defaultClient->getContextManager();
 
-    m_thunderInputManager = ThunderInputManager::create(m_guiManager);
+    m_thunderInputManager = ThunderInputManager::create(contextManagerInterface);
     if (!m_thunderInputManager) {
         XLOGD_ERROR("Failed to create m_thunderInputManager");
         return false;
@@ -160,7 +163,10 @@ bool SmartScreen::InitThunderInputManager()
     m_activityEventNotifier->addObserver(m_thunderInputManager);
 
     m_guiClient->set_auth_msg_handler(&avs_server_msg);
-
+    
+    contextManagerInterface->addStateProvider(avsCommon::avs::CapabilityTag("Alexa.ApplicationStateReporter", "ForegroundApplication",  m_defaultClient->getDefaultEndpointid()), m_thunderInputManager);
+    contextManagerInterface->reportStateChange(avsCommon::avs::CapabilityTag("Alexa.PowerController", "powerState",  m_defaultClient->getDefaultEndpointid()),avsCommon::avs::CapabilityState("\"ON\""),avsCommon::sdkInterfaces::AlexaStateChangeCauseType::PHYSICAL_INTERACTION);
+    
     return true;
         
 }
@@ -262,7 +268,7 @@ void SmartScreen::Start()
 void SmartScreen::Stop()
 {
     XLOGD_DEBUG("AVS stop voice...");
-
+  
     if (m_isStarted == true) {
         if (m_guiManager) {
             m_guiManager->handleRecognizeSpeechRequest(capabilityAgents::aip::Initiator::PRESS_AND_HOLD, true);
@@ -296,6 +302,8 @@ std::string SmartScreen::GetBearerToken()
 
 void SmartScreen::ChangeVolume(int8_t volume,bool mute)
 {
+    XLOGD_DEBUG("ChangeVolume...");
+ 
     static bool current_mute_status = false;
     static int8_t current_volume = volume + 1;
     
@@ -322,6 +330,19 @@ void SmartScreen::ChangeVolume(int8_t volume,bool mute)
         #endif
     }
     
+}
+
+void SmartScreen::ChangeReport(std::string Namespace,std::string EvtName,std::string EvtValue)
+{
+    if(Namespace.compare(NAMESPACE_APP_STATE_REPORTER) == 0){
+        if(m_thunderInputManager){
+            m_thunderInputManager->m_CurrentAppState = EvtValue;
+        }
+    }
+    if(contextManagerInterface && m_defaultClient){
+        XLOGD_DEBUG("ChangeReport namespace=%s.. name=%s. value=%s",Namespace.c_str(),EvtName.c_str(),EvtValue.c_str());
+        contextManagerInterface->reportStateChange(avsCommon::avs::CapabilityTag(Namespace, EvtName,  m_defaultClient->getDefaultEndpointid()),avsCommon::avs::CapabilityState(EvtValue),avsCommon::sdkInterfaces::AlexaStateChangeCauseType::VOICE_INTERACTION);
+    }
 }
 
 void SmartScreen::ChangeDeviceSettings(char* setting_type, void* value)
