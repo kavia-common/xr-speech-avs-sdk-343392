@@ -38,6 +38,7 @@
 #include <AVSCommon/SDKInterfaces/AlexaStateChangeCauseType.h>
 
 #include <vector>
+#include <unistd.h>
 
 class SmartScreen
 : private alexaClientSDK::sampleApplications::ipcServerSampleApp::SampleApplication{

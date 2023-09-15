@@ -65,11 +65,27 @@ void SmartScreen::Initialize()
     } else {
         status = InitSDKLogs(logLevel);
     }
+ 
+    std::vector<std::string> jsonConfig;
     
     const std::string alexaClientConfig = ALEXA_CLIENT_CONFIG;
     if ((status == true) && (alexaClientConfig.empty() == true)) {
         XLOGD_ERROR("Missing AlexaClient config file");
         status = false;
+    }
+    
+    const std::string alexaClientModConfig = ALEXA_CLIENT_MOD_CONFIG;
+    if ((status == true) && (alexaClientModConfig.empty() != true)) {
+        if((alexaClientModConfig.compare(alexaClientConfig) != 0) && (access(ALEXA_CLIENT_MOD_CONFIG, F_OK) == 0) ){
+            jsonConfig.push_back(alexaClientModConfig);
+        }
+        else
+        {
+            jsonConfig.push_back(alexaClientConfig);
+        }
+    }
+    else{
+        jsonConfig.push_back(alexaClientConfig);
     }
         
     const std::string smartScreenConfig = SMART_SCREEN_CONFIG;
@@ -77,11 +93,8 @@ void SmartScreen::Initialize()
         XLOGD_ERROR("Missing AlexaClient config file");
         status = false;
     }
-
-    //auto jsonConfig = std::make_shared<std::vector<std::shared_ptr<std::istream>>>();
-    std::vector<std::string> jsonConfig;
     
-    jsonConfig.push_back(alexaClientConfig);
+    //jsonConfig.push_back(alexaClientConfig);
 
     jsonConfig.push_back(smartScreenConfig);
         

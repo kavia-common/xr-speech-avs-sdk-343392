@@ -34,6 +34,12 @@
 #include <rapidjson/istreamwrapper.h>
 #include <rapidjson/stringbuffer.h>
 #include <rapidjson/filereadstream.h>
+#include <rapidjson/filewritestream.h>
+#include <rapidjson/writer.h>
+#include <rapidjson/prettywriter.h>
+
+#include <sys/stat.h>
+
 #ifdef ACSDK_USE_RFC
 #include <rfcapi.h>
 #endif
@@ -119,6 +125,56 @@ std::string getDeviceSerialNumber(void)
     return serialNumber;
 }
 
+bool setDeviceSerialNumber(std::string SerialNumber)
+{
+    using namespace rapidjson;
+    Document doc {};
+    //open input file
+    std::ifstream ifs (ALEXA_CLIENT_CONFIG, std::ifstream::in);
+    if (ifs.is_open()) {
+        IStreamWrapper isw { ifs };
+  
+        doc.ParseStream(isw);
+        if (doc.HasParseError() || !doc.HasMember("deviceInfo") || !doc["deviceInfo"].IsObject()
+            || !doc["deviceInfo"].GetObject().HasMember("deviceSerialNumber")) {
+            XLOGD_ERROR("%s is not matching with required parse logic.\n", ALEXA_CLIENT_CONFIG);
+            return false;
+        } else if (doc.IsObject() && doc.HasMember("deviceInfo") && doc["deviceInfo"].IsObject()
+                && doc["deviceInfo"].GetObject().HasMember("deviceSerialNumber")) {
+            Value& diObj = doc["deviceInfo"];
+            if (diObj["deviceSerialNumber"].IsString()) {
+                Value& dsObj = diObj["deviceSerialNumber"];
+                dsObj.SetString(SerialNumber.c_str(), SerialNumber.size(), doc.GetAllocator());
+            }
+            XLOGD_DEBUG("set member '%s' with value '%s'\n", "deviceSerialNumber", SerialNumber.c_str());
+        }
+        ifs.close();
+    } else {
+        XLOGD_ERROR("ifstream error: '%s'\n", ALEXA_CLIENT_CONFIG);
+    }
+    
+    // open output file
+    FILE* file = fopen(ALEXA_CLIENT_MOD_CONFIG,"w");
+    if (file) {
+        struct stat bytes;
+        stat(ALEXA_CLIENT_CONFIG,&bytes);// get config file size
+        const int fileSize = bytes.st_size + 50;
+        char buffer[fileSize];
+        bzero(buffer,sizeof(buffer)); // set to zero
+        // Write the JSON data to the file
+        FileWriteStream os(file, buffer, sizeof(buffer));
+        PrettyWriter<FileWriteStream> writer(os);
+        doc.Accept(writer);
+        fclose(file);
+    }
+    else{
+        XLOGD_ERROR("ofstream error: '%s'\n", ALEXA_CLIENT_MOD_CONFIG);
+    }
+    
+    return true;
+    
+}
+
 std::string getAlexaClientConfigValue(const char* pkcs11ObjName, const char* pkcs11ObjKeyName)
 {
     using namespace rapidjson;
@@ -199,6 +255,11 @@ int main(int argc, char** argv)
 
     XLOGD_DEBUG("Variables are:'%s', '%s', '%s'\n", acsdkPKCS11MainKey.c_str(), acsdkPKCS11Token.c_str(), acsdkPKCS11PIN.c_str());
     XLOGD_DEBUG("Variables are:'%s', '%s', '%s'\n", soPIN.c_str(), acsdkPKCS11Module.c_str(), ACSDK_SOFTHSM_WORKDIR);
+    
+    /* check if device serial number is different in conif file */
+    if(soPIN.compare(getAlexaClientConfigValue("deviceInfo", "deviceSerialNumber")) != 0){
+        setDeviceSerialNumber(soPIN);
+    }
 
     /* Check if HSM toekn with our label exists and exit if success. */
     cmd = std::string("export SOFTHSM2_CONF=") + ACSDK_SOFTHSM_WORKDIR + "/.softhsm2/softhsm2.conf;pkcs11-tool --module " + acsdkPKCS11Module + " -t --label " + acsdkPKCS11MainKey;

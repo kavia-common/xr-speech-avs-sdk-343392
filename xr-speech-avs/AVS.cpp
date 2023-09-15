@@ -62,8 +62,15 @@ char* getClientConfigValue(char* key_field, char* member_name)
     using namespace rapidjson;
     static std::string avsDB("");
     avsDB.clear();
-    XLOGD_DEBUG("Parsing '%s' for %s db path\n", key_field, ALEXA_CLIENT_CONFIG);
-    std::ifstream ifs (ALEXA_CLIENT_CONFIG, std::ifstream::in);
+    std::string alexaClientConfig = ALEXA_CLIENT_CONFIG;
+    std::string alexaClientModConfig = ALEXA_CLIENT_MOD_CONFIG;
+    if (alexaClientModConfig.empty() != true) {
+        if((alexaClientModConfig.compare(alexaClientConfig) != 0) && (access(ALEXA_CLIENT_MOD_CONFIG, F_OK) == 0) ){
+            alexaClientConfig = ALEXA_CLIENT_MOD_CONFIG;
+        }
+    }
+    XLOGD_DEBUG("Parsing '%s' for %s db path\n", key_field, alexaClientConfig.c_str());
+    std::ifstream ifs (alexaClientConfig.c_str(), std::ifstream::in);
 
     if (ifs.is_open()) {
         IStreamWrapper isw { ifs };

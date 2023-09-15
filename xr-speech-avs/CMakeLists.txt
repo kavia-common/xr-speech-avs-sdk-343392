@@ -43,6 +43,7 @@ find_library(EVDEV_LIBRARY
 set(AVS_NAME "AVS" CACHE STRING "The component name")
 set(AVS_PLATFORM "rpi3" CACHE STRING "Platform name (currently only rpi3)")
 set(AVS_DATA_PATH "/usr/share/WPEFramework/" CACHE STRING "Path were AVS data will be stored")
+set(AVS_ALEXA_CLIENT_MOD_CONFIG "${AVS_DATA_PATH}/${AVS_NAME}/AlexaClientSDKConfig.json" CACHE STRING "Path to modified AlexaClientSDKConfig")
 set(AVS_ALEXA_CLIENT_CONFIG "${AVS_DATA_PATH}/${AVS_NAME}/AlexaClientSDKConfig.json" CACHE STRING "Path to AlexaClientSDKConfig")
 set(AVS_SMART_SCREEN_CONFIG "${AVS_DATA_PATH}/${AVS_NAME}/SmartScreenSDKConfig.json" CACHE STRING "Path to SmartScreenSDKConfig")
 set(AVS_LOG_LEVEL "DEBUG9" CACHE STRING "Default log level for the SDK")
@@ -107,6 +108,10 @@ endif()
 
 if(AVS_SYNC_VOL_CHANGE_WITH_ALERT)
     add_definitions(-DSYNC_VOL_CHANGE_WITH_ALERT)
+endif()
+
+if(AVS_ALEXA_CLIENT_MOD_CONFIG)
+    add_definitions(-DALEXA_CLIENT_MOD_CONFIG="${AVS_ALEXA_CLIENT_MOD_CONFIG}")
 endif()
 
 if(AVS_ALEXA_CLIENT_CONFIG)

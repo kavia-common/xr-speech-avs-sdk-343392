@@ -39,6 +39,7 @@ find_package(IARMBus)
 include(CheckLibraryExists)
 check_library_exists(dl dlopen "" HAVE_DLOPEN)
 
+set(AVS_ALEXA_CLIENT_MOD_CONFIG "/opt/secure/AVS/AlexaClientSDKConfig.json" CACHE STRING "Modified AlexaClientConfig.json file name.")
 set(AVS_ALEXA_CLIENT_CONFIG "${AVS_DATA_PATH}/${AVS_NAME}/AlexaClientSDKConfig.json" CACHE STRING "Absolute AlexaClientConfig.json file name.")
 set(ACSDK_SOFTHSM_WORKDIR "/opt/secure/AVS/" CACHE STRING "ACSDK SoftHSM Configuration & token directory.")
 
@@ -82,6 +83,7 @@ else()
     message("IARMBus not found.")
 endif()
 
+target_compile_definitions(${PROJECT_NAME} PRIVATE ALEXA_CLIENT_MOD_CONFIG="${AVS_ALEXA_CLIENT_MOD_CONFIG}")
 target_compile_definitions(${PROJECT_NAME} PRIVATE ALEXA_CLIENT_CONFIG="${AVS_ALEXA_CLIENT_CONFIG}")
 target_compile_definitions(${PROJECT_NAME} PRIVATE ACSDK_SOFTHSM_WORKDIR="${ACSDK_SOFTHSM_WORKDIR}")
 
