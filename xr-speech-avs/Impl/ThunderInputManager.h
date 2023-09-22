@@ -41,7 +41,7 @@
 #include <acsdkAlertsInterfaces/AlertObserverInterface.h>
 #include <AVSCommon/SDKInterfaces/GUIActivityEvent.h>
 #include <AVSCommon/SDKInterfaces/GUIActivityEventObserverInterface.h>
-
+#include <AVSCommon/SDKInterfaces/FocusManagerInterface.h>
 #if defined(ENABLE_SMART_SCREEN_SUPPORT)
 #include <IPCServerSampleApp/SampleApplication.h>
 #endif
@@ -70,7 +70,8 @@ class ThunderInputManager
     public alexaClientSDK::avsCommon::sdkInterfaces::ConnectionStatusObserverInterface,
     public alexaClientSDK::acsdkAlertsInterfaces::AlertObserverInterface,
     public alexaClientSDK::avsCommon::sdkInterfaces::GUIActivityEventObserverInterface,
-    public alexaClientSDK::avsCommon::sdkInterfaces::StateProviderInterface
+    public alexaClientSDK::avsCommon::sdkInterfaces::StateProviderInterface,
+    public alexaClientSDK::avsCommon::sdkInterfaces::ChannelObserverInterface
 {
     public:
         static std::unique_ptr<ThunderInputManager> create(std::shared_ptr<alexaClientSDK::sampleApplications::common::InteractionManager> interactionManager);
@@ -122,7 +123,8 @@ class ThunderInputManager
         void onAlertStateChange(const alexaClientSDK::acsdkAlertsInterfaces::AlertObserverInterface::AlertInfo& alertInfo) override;
         
         void onGUIActivityEventReceived(const std::string& source, const alexaClientSDK::avsCommon::sdkInterfaces::GUIActivityEvent& activityEvent) override;
-
+        void onFocusChanged(alexaClientSDK::avsCommon::avs::FocusState state, alexaClientSDK::avsCommon::avs::MixingBehavior behavior) override {
+        }
 
         std::shared_ptr<alexaClientSDK::sampleApplications::common::InteractionManager> m_interactionManager;
 #if defined(ENABLE_SMART_SCREEN_SUPPORT)

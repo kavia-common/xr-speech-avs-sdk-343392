@@ -50,6 +50,7 @@ class SmartScreen
               , m_thunderInputManager(nullptr)
               , m_thunderVoiceHandler(nullptr)
               , speakerManagerInterface(nullptr)
+              , m_audioFocusManager(nullptr)
         {
         }
 
@@ -88,6 +89,8 @@ class SmartScreen
         std::shared_ptr<InteractionHandler<alexaClientSDK::sampleApplications::ipcServerSampleApp::gui::GUIManager>> aspInputInteractionHandler;
         std::shared_ptr<alexaClientSDK::avsCommon::sdkInterfaces::SpeakerManagerInterface> speakerManagerInterface;
         std::shared_ptr<alexaClientSDK::avsCommon::sdkInterfaces::ContextManagerInterface> contextManagerInterface;
+        /// The focus manager for audio channels.
+        std::shared_ptr<alexaClientSDK::avsCommon::sdkInterfaces::FocusManagerInterface> m_audioFocusManager;
         bool m_isStarted;
 };
 

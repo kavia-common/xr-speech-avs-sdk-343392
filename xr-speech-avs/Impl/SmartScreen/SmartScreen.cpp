@@ -177,6 +177,8 @@ bool SmartScreen::InitThunderInputManager()
 
     m_guiClient->set_auth_msg_handler(&avs_server_msg);
     
+    m_audioFocusManager = m_defaultClient->getAudioFocusManager();
+    
     contextManagerInterface->addStateProvider(avsCommon::avs::CapabilityTag("Alexa.ApplicationStateReporter", "ForegroundApplication",  m_defaultClient->getDefaultEndpointid()), m_thunderInputManager);
     contextManagerInterface->reportStateChange(avsCommon::avs::CapabilityTag("Alexa.PowerController", "powerState",  m_defaultClient->getDefaultEndpointid()),avsCommon::avs::CapabilityState("\"ON\""),avsCommon::sdkInterfaces::AlexaStateChangeCauseType::PHYSICAL_INTERACTION);
     
@@ -252,7 +254,6 @@ bool SmartScreen::Deinitialize()
 void SmartScreen::Start()
 {
     XLOGD_DEBUG("AVS start voice...");
-
     if (m_isStarted == true) {
         XLOGD_DEBUG("The audiotransmission is already started. Skipping...");
     } else {
@@ -281,7 +282,6 @@ void SmartScreen::Start()
 void SmartScreen::Stop()
 {
     XLOGD_DEBUG("AVS stop voice...");
-  
     if (m_isStarted == true) {
         if (m_guiManager) {
             m_guiManager->handleRecognizeSpeechRequest(capabilityAgents::aip::Initiator::PRESS_AND_HOLD, true);
@@ -347,11 +347,33 @@ void SmartScreen::ChangeVolume(int8_t volume,bool mute)
 
 void SmartScreen::ChangeReport(std::string Namespace,std::string EvtName,std::string EvtValue)
 {
+    static bool content_chanel_acquired = false;
     if(Namespace.compare(NAMESPACE_APP_STATE_REPORTER) == 0){
         if(m_thunderInputManager){
             m_thunderInputManager->m_CurrentAppState = EvtValue;
         }
     }
+    
+    if(Namespace.compare("Alexa.PlaybackStateReporter") == 0){
+        if(EvtName.compare("playbackState") == 0){
+            if (std::string::npos != EvtValue.find("PLAYING")){
+                if(m_audioFocusManager && m_thunderInputManager && (!content_chanel_acquired)){
+                    XLOGD_DEBUG("Acquire content channel...!!!");
+                    m_audioFocusManager->acquireChannel("Content", m_thunderInputManager, "Alexa.RemoteVideoPlayer");
+                    content_chanel_acquired = true;
+                }           
+            }
+            else if (std::string::npos != EvtValue.find("STOPPED")){
+                if(m_audioFocusManager && m_thunderInputManager && content_chanel_acquired){
+                    XLOGD_DEBUG("Release content channel...!!!");
+                    m_audioFocusManager->releaseChannel("Content", m_thunderInputManager);
+                    content_chanel_acquired = false;
+                }           
+            }
+        }
+        
+    }
+    
     if(contextManagerInterface && m_defaultClient){
         XLOGD_DEBUG("ChangeReport namespace=%s.. name=%s. value=%s",Namespace.c_str(),EvtName.c_str(),EvtValue.c_str());
         contextManagerInterface->reportStateChange(avsCommon::avs::CapabilityTag(Namespace, EvtName,  m_defaultClient->getDefaultEndpointid()),avsCommon::avs::CapabilityState(EvtValue),avsCommon::sdkInterfaces::AlexaStateChangeCauseType::VOICE_INTERACTION);
