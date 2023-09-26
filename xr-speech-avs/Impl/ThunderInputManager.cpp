@@ -52,6 +52,7 @@ ThunderInputManager::ThunderInputManager(std::shared_ptr<alexaClientSDK::avsComm
 , m_currentDialogUXState{"unknown"}
 , m_GUIActivityState{"UNKNOWN"}
 , m_GUIManagerActivityState{"UNKNOWN"}
+, m_GUIPlayerActivityState{"UNKNOWN"}
 , m_CurrentAppState{"{\"foregroundApplication\": {\"id\":\"\",\"version\":\"\",\"type\":\"vsk\",\"metadata\":{\"categories\":[\"OTHER\"],\"isVisible\":false}}}"}
 {
     XLOGD_DEBUG("Parsing VoiceToApps LEDs...");
@@ -131,34 +132,16 @@ void ThunderInputManager::onPlayerActivityChanged (alexaClientSDK::avsCommon::av
     vta.handleAudioPlayerStateChangeNotification(smState);
 #endif
     //sendStateReport("player",playerStateToStr(state));
-    std::string param;
-    param.append("{\"dialogUX\":\"");
-    param.append(m_currentDialogUXState);
-    param.append("\",\"audio\":\"");
-    param.append(isAudioPlaying() ? "playing" : "stopped");
-    param.append("\",\"guiAPL\":\"");
-    param.append(m_GUIActivityState);
-    param.append("\",\"guiManager\":\"");
-    param.append(m_GUIManagerActivityState);
-    param.append("\"}");
-
+    std::string param = Get_CurrentActivityStates();
+    
     sendStateReport("dialog",param);
 }
 
 void ThunderInputManager::onDialogUXStateChanged(DialogUXState newState)
 {
-
-    std::string param;
-    param.append("{\"dialogUX\":\"");
-    param.append(dialogUxStateToStr(newState));
-    param.append("\",\"audio\":\"");
-    param.append(isAudioPlaying() ? "playing" : "stopped");
-    param.append("\",\"guiAPL\":\"");
-    param.append(m_GUIActivityState);
-    param.append("\",\"guiManager\":\"");
-    param.append(m_GUIManagerActivityState);
-    param.append("\"}");
     m_currentDialogUXState = dialogUxStateToStr(newState);
+    std::string param = Get_CurrentActivityStates();
+    
     sendStateReport("dialog",param);
     XLOGD_DEBUG( "On dialog ux change %s",param.c_str());
 #ifndef OVERLAY_HANDLER_FROM_UI
@@ -171,40 +154,31 @@ void ThunderInputManager::onGUIActivityEventReceived(const std::string& source, 
 {
     static GUIActivityEvent APL_current_activityEvent = GUIActivityEvent::UNKNOWN;
     static GUIActivityEvent GuiManager_current_activityEvent = GUIActivityEvent::UNKNOWN;
+    static GUIActivityEvent GuiPlayer_current_activityEvent = GUIActivityEvent::UNKNOWN;
 
     if((source.compare("APLCommandExecution") == 0) && (APL_current_activityEvent != activityEvent)){
         XLOGD_DEBUG( "GUI APL Change Event Recieved.");
         APL_current_activityEvent = activityEvent;
         m_GUIActivityState = alexaClientSDK::avsCommon::sdkInterfaces::guiActivityEventToString(activityEvent);
-        std::string param;
-        param.append("{\"dialogUX\":\"");
-        param.append(m_currentDialogUXState);
-        param.append("\",\"audio\":\"");
-        param.append(isAudioPlaying() ? "playing" : "stopped");
-        param.append("\",\"guiAPL\":\"");
-        param.append(m_GUIActivityState);
-        param.append("\",\"guiManager\":\"");
-        param.append(m_GUIManagerActivityState);
-        param.append("\"}");
+        std::string param = Get_CurrentActivityStates();
 
         sendStateReport("dialog",param);       
     }
     
-    if((source.compare("GUIManager") == 0) && (GuiManager_current_activityEvent != activityEvent)){
+    else if((source.compare("GUIManager") == 0) && (GuiManager_current_activityEvent != activityEvent)){
         XLOGD_DEBUG( "GUI APL Change Event Recieved.");
         GuiManager_current_activityEvent = activityEvent;
         m_GUIManagerActivityState = alexaClientSDK::avsCommon::sdkInterfaces::guiActivityEventToString(activityEvent);
-        std::string param;
-        param.append("{\"dialogUX\":\"");
-        param.append(m_currentDialogUXState);
-        param.append("\",\"audio\":\"");
-        param.append(isAudioPlaying() ? "playing" : "stopped");
-        param.append("\",\"guiAPL\":\"");
-        param.append(m_GUIManagerActivityState);
-        param.append("\",\"guiManager\":\"");
-        param.append(m_GUIManagerActivityState);
-        param.append("\"}");
+        std::string param = Get_CurrentActivityStates();
 
+        sendStateReport("dialog",param);       
+    }
+    else if((source.compare("RenderPlayerInfo") == 0) && (GuiPlayer_current_activityEvent != activityEvent)){
+        XLOGD_DEBUG( "GUI Player Event Recieved.");
+        GuiPlayer_current_activityEvent = activityEvent;
+        m_GUIPlayerActivityState = alexaClientSDK::avsCommon::sdkInterfaces::guiActivityEventToString(activityEvent);
+        std::string param = Get_CurrentActivityStates();
+        
         sendStateReport("dialog",param);       
     }
 }
@@ -542,5 +516,23 @@ void ThunderInputManager::provideState(const alexaClientSDK::avsCommon::avs::Cap
         m_ContextManager->provideStateResponse(stateProviderName, alexaClientSDK::avsCommon::avs::CapabilityState(m_CurrentAppState), stateRequestToken);
     } 
     
+}
+
+std::string ThunderInputManager::Get_CurrentActivityStates(void){
+    std::string retStr;
+    
+    retStr.append("{\"dialogUX\":\"");
+    retStr.append(m_currentDialogUXState);
+    retStr.append("\",\"audio\":\"");
+    retStr.append(isAudioPlaying() ? "playing" : "stopped");
+    retStr.append("\",\"guiAPL\":\"");
+    retStr.append(m_GUIActivityState);
+    retStr.append("\",\"guiManager\":\"");
+    retStr.append(m_GUIManagerActivityState);
+    retStr.append("\",\"guiPlayer\":\"");
+    retStr.append(m_GUIPlayerActivityState);
+    retStr.append("\"}");
+    
+    return retStr;
 }
 
