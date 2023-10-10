@@ -55,6 +55,7 @@ set(AVS_SYNC_VOL_CHANGE_WITH_ALERT OFF CACHE BOOL "Support to Alert volume sync"
 set(AVS_SDT_WS_PORT "1234" CACHE STRING "Default port for SDT WS")
 set(AVS_NP_SERVER_ADDR "localhost" CACHE STRING "Default Nopoll websocket server addr")
 set(AVS_NP_LISTEN_ADDR "0.0.0.0" CACHE STRING "Default Nopoll listener addr")
+set(AVS_ENABLE_KWD OFF CACHE BOOL "Support to farfield")
 
 option(AVS_PKCS11_SOFTHSM "Enable AVS reference SoftHSM based PKCS11 support." OFF)
 
@@ -82,6 +83,14 @@ list(APPEND AVS_SMARTSCREEN_SOURCES
 	./Impl/ThunderLogger.cpp
 	./Impl/SmartScreen/SmartScreen.cpp
 )
+
+if(AVS_ENABLE_KWD)
+    list(APPEND AVS_SMARTSCREEN_SOURCES
+        ./Impl/MicHandler.cpp
+        ./Impl/PryonKeywordDetector.cpp
+    )
+    add_definitions(-DKWD_PRYON)
+endif()
 
 #add_library(${LIBRARY_NAME} ${AVS_SMARTSCREEN_SOURCES})
 add_executable(${BINARY_NAME} ${AVS_SMARTSCREEN_SOURCES})

@@ -39,8 +39,12 @@
 #endif
 
 #include "AVS.h"
+#include "AVS_common.h"
 #include "nopoll_listener.h"
 
+#if defined(KWD_PRYON)
+ #include "MicHandler.h"
+#endif
 #define AVS_EVENT_ENDPOINT_PATH "/v3/events"
 #define AVS_HTTP_AUTH_HEADER "Authorization: Bearer "
 #define AVS_HTTP_TYPE_HEADER "Content-Type: application/json"
@@ -54,8 +58,12 @@ std::string DefaultLocale;
 std::string DefaultTimeZone;
 SmartScreen *AvsSmartScreen;
 
-int qry_sql_db(char* DBpath, char* sql_cmd, char* clbck_data);
+
 bool handle_device_settings(const rapidjson::Value& jsonNode);
+#if defined(KWD_PRYON)
+void AVSPCMReadFun(void);
+std::thread m_pcmreadThread;
+#endif
 
 char* getClientConfigValue(char* key_field, char* member_name)
 {
@@ -115,6 +123,15 @@ void AVSIPCAppThreadFun(void)
     }
 }
 
+#if defined(KWD_PRYON)
+void AVSPCMReadFun(void)
+{
+    while(true){
+        microphone_read();
+    }
+}
+#endif
+
 void AVS_Initialize()
 {
     if (AvsSmartScreen == NULL) {
@@ -124,6 +141,9 @@ void AVS_Initialize()
             // TODO: clean up trigger ?
         } else {
             AvsSmartScreen->AVSAppThread = std::thread(AVSIPCAppThreadFun);
+            #if defined(KWD_PRYON)
+                m_pcmreadThread = std::thread(AVSPCMReadFun);
+            #endif
         }
     }
     XLOGD_INFO("Using AVS_MISC_DB_PATH as '%s'\n", getClientConfigValue("miscDatabase", "databaseFilePath"));
@@ -141,31 +161,42 @@ void AVS_DeInitialize()
             XLOGD_DEBUG("AVSAppThread.joinable(), joining...");
             AvsSmartScreen->AVSAppThread.join();
         }
-
+        #if defined(KWD_PRYON)
+            if(m_pcmreadThread.joinable()) {
+                m_pcmreadThread.join();
+            }
+        #endif
+        
         delete AvsSmartScreen;
     }
 }
 
 void Voice_Start()
 {
+    #if !defined(KWD_PRYON)
     if (AvsSmartScreen) {
         AvsSmartScreen->Start();
     }
+    #endif
 }
 
 void Voice_Stop()
 {
+    #if !defined(KWD_PRYON)
     if (AvsSmartScreen) {
         AvsSmartScreen->Stop();
     }
+    #endif
 }
 
 
 void Voice_Data(const uint32_t seq, const uint8_t dataBuffer[], const uint16_t length)
 {
+    #if !defined(KWD_PRYON)
     if (AvsSmartScreen) {
         AvsSmartScreen->Data(seq, dataBuffer, length);
     }
+    #endif
 }
 
 

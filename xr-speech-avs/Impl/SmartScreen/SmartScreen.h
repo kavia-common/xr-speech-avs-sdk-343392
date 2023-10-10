@@ -26,6 +26,11 @@
 #include <IPCServerSampleApp/SampleApplication.h>
 #include "ThunderVoiceHandler.h"
 #include "ThunderInputManager.h"
+
+#if defined(KWD_PRYON)
+ #include "PryonKeywordDetector.h"
+#endif
+
 #include <VoiceToApps/VoiceToApps.h>
 #include <VoiceToApps/VideoSkillInterface.h>
 #include <AVSCommon/SDKInterfaces/ContextManagerInterface.h>
@@ -39,6 +44,7 @@
 
 #include <vector>
 #include <unistd.h>
+
 
 class SmartScreen
 : private alexaClientSDK::sampleApplications::ipcServerSampleApp::SampleApplication{
