@@ -14,6 +14,7 @@
   "injectedbundle":"libWPEInjectedBundle.so",
   "transparent":true,
   "compositor":"noaa",
+  "inspector":":::10004",
   "fps":true,
   "cursor":false,
   "touch":false,
