@@ -59,6 +59,14 @@
     "libcurlUtils":{
         "verifyHostsAndPeers":false
     },
+    "farfield":{
+        "card":0,
+        "device":0,
+        "channel":1,
+        "samplerate":16000,
+        "periodsize":10,
+        "periodcount":16
+    },
     "equalizer": {
         "enabled": false,
         "bands": {

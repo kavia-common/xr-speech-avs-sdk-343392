@@ -30,6 +30,10 @@
 #include "ThunderLogger.h"
 #include "ThunderVoiceHandler.h"
 
+#if defined(KWD_PRYON)
+ #include "MicHandler.h"
+#endif
+
 #include <AVSCommon/Utils/Logger/LoggerSinkManager.h>
 #include <acsdkAudioInputStream/CompatibleAudioFormat.h>
 #include <IPCServerSampleApp/SampleApplicationReturnCodes.h>
@@ -52,6 +56,8 @@ static const unsigned int SAMPLE_RATE_HZ = 16000;
 static const unsigned int NUM_CHANNELS = 1;
 //static const std::chrono::seconds AMOUNT_OF_AUDIO_DATA_IN_BUFFER = std::chrono::seconds(15);
 static const size_t BUFFER_SIZE_IN_SAMPLES = (SAMPLE_RATE_HZ)*AMOUNT_OF_AUDIO_DATA_IN_BUFFER.count();
+
+//#define KWD_PRYON
 
 void SmartScreen::Initialize()
 {
@@ -145,9 +151,26 @@ bool SmartScreen::CreataDataStream()
     v_writer = m_thunderVoiceHandler->GetWriteHandler();            
         
     if (!micWrapper) {
-         XLOGD_ERROR("Failed to create micWrapper");
         return false;
     }
+    #if defined(KWD_PRYON)    
+        microphone_set_writter(v_writer);
+    
+
+            //auto keywordObserver = std::make_shared<alexaClientSDK::avsCommon::sdkInterfaces::KeyWordObserverInterface>(m_client, wakeWordAudioProvider);
+        m_keywordDetector = PryonKeywordDetector::create(
+            sharedDataStream,
+            *compatibleAudioFormat,
+            std::unordered_set<std::shared_ptr<alexaClientSDK::avsCommon::sdkInterfaces::KeyWordObserverInterface>>(),
+            std::unordered_set<std::shared_ptr<alexaClientSDK::avsCommon::sdkInterfaces::KeyWordDetectorStateObserverInterface>>(),
+            "/usr/share/WPEFramework/AVS/models/x1f8/");
+        if (!m_keywordDetector) {
+            XLOGD_ERROR("Failed to create keyword detector!");
+            return false;
+        }
+            //m_kwd = m_keywordDetector;
+
+    #endif
         
     return true;
 }
@@ -165,7 +188,7 @@ bool SmartScreen::InitThunderInputManager()
     }
     
     speakerManagerInterface = m_defaultClient->getSpeakerManager();
-        
+    
     m_authManager->addAuthObserver(m_thunderInputManager);
     m_defaultClient->addRegistrationObserver(m_thunderInputManager);
     m_defaultClient->addMessageObserver(m_thunderInputManager);
@@ -178,6 +201,10 @@ bool SmartScreen::InitThunderInputManager()
     m_guiClient->set_auth_msg_handler(&avs_server_msg);
     
     m_audioFocusManager = m_defaultClient->getAudioFocusManager();
+    
+    #if defined(KWD_PRYON)
+        microphone_set_guimanager(m_guiManager);
+    #endif
     
     contextManagerInterface->addStateProvider(avsCommon::avs::CapabilityTag("Alexa.ApplicationStateReporter", "ForegroundApplication",  m_defaultClient->getDefaultEndpointid()), m_thunderInputManager);
     contextManagerInterface->reportStateChange(avsCommon::avs::CapabilityTag("Alexa.PowerController", "powerState",  m_defaultClient->getDefaultEndpointid()),avsCommon::avs::CapabilityState("\"ON\""),avsCommon::sdkInterfaces::AlexaStateChangeCauseType::PHYSICAL_INTERACTION);
@@ -292,6 +319,7 @@ void SmartScreen::Stop()
         m_isStarted = false;
     }
 }
+
 
 void SmartScreen::Data(const uint32_t sequenceNo, const uint8_t data[], const uint16_t length)
 {
