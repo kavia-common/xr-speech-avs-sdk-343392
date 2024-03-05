@@ -384,6 +384,7 @@ bool Voice_send_msg_to_server(const char *msg)
 
                 int64_t volume = 0;
                 bool mute;
+                bool setMute = false;
                 rapidjson::Value::ConstMemberIterator EventPayload_It;
                 rapidjson::Value::ConstMemberIterator Volume_It;
                 rapidjson::Value::ConstMemberIterator Mute_It;
@@ -393,15 +394,17 @@ bool Voice_send_msg_to_server(const char *msg)
                     return false;
                 }
 
-                if (!findJSONNode(EventPayload_It->value, "volume", &Volume_It)) {
-                    XLOGD_ERROR("parse Volume ERR: reason=VolumeTagMissing\n");
-                    return false;
-                }
-                if (Volume_It->value.IsInt64()) {
-                    volume = Volume_It->value.GetInt64();
+                if (findJSONNode(EventPayload_It->value, "volume", &Volume_It)) {
+
+                    if (Volume_It->value.IsInt64()) {
+                        volume = Volume_It->value.GetInt64();
+                    }
+                    else{
+                        return false;
+                    }
                 }
                 else{
-                    return false;
+                    setMute = true;
                 }
 
                 if (!findJSONNode(EventPayload_It->value, "muted", &Mute_It)) {
@@ -417,7 +420,7 @@ bool Voice_send_msg_to_server(const char *msg)
                 }
 
                 if (AvsSmartScreen) {
-                    AvsSmartScreen->ChangeVolume((int8_t)volume,mute);
+                    AvsSmartScreen->ChangeVolume((int8_t)volume,setMute,mute);
                 }
                 return true;
             }

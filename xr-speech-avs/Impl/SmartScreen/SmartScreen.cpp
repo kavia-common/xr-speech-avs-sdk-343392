@@ -188,7 +188,7 @@ bool SmartScreen::InitThunderInputManager()
     }
     
     speakerManagerInterface = m_defaultClient->getSpeakerManager();
-    
+    speakerManagerInterface->addSpeakerManagerObserver(m_thunderInputManager);
     m_authManager->addAuthObserver(m_thunderInputManager);
     m_defaultClient->addRegistrationObserver(m_thunderInputManager);
     m_defaultClient->addMessageObserver(m_thunderInputManager);
@@ -341,7 +341,7 @@ std::string SmartScreen::GetBearerToken()
     return m_authManager->getAuthToken();
 }
 
-void SmartScreen::ChangeVolume(int8_t volume,bool mute)
+void SmartScreen::ChangeVolume(int8_t volume,bool setMute,bool mute)
 {
     XLOGD_DEBUG("ChangeVolume...");
  
@@ -350,7 +350,7 @@ void SmartScreen::ChangeVolume(int8_t volume,bool mute)
     
     alexaClientSDK::avsCommon::sdkInterfaces::SpeakerManagerInterface::NotificationProperties properties;
     
-    if(mute != current_mute_status)
+    if((mute != current_mute_status) || setMute)
     {
         //set mute
         XLOGD_DEBUG("Set Mute...");

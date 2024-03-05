@@ -83,7 +83,7 @@ class SmartScreen
         void Stop();
         void Data(const uint32_t sequenceNo, const uint8_t data[], const uint16_t length);
         void ResetLogin();
-        void ChangeVolume(int8_t volume,bool mute);
+        void ChangeVolume(int8_t volume,bool setMute,bool mute);
         void ChangeDeviceSettings(char* setting_type, void* value);
         void DismissActiveAlert();
         void ChangeReport(std::string Namespace,std::string EvtName,std::string EvtValue);

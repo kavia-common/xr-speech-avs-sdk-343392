@@ -49,6 +49,7 @@ ThunderInputManager::ThunderInputManager(std::shared_ptr<alexaClientSDK::avsComm
 , m_guiManager{ nullptr }
 , m_ContextManager{ContextManager}
 , AlertActive{ false }
+, ismute{ false }
 , m_currentDialogUXState{"unknown"}
 , m_GUIActivityState{"UNKNOWN"}
 , m_GUIManagerActivityState{"UNKNOWN"}
@@ -215,6 +216,13 @@ void  ThunderInputManager::renderPlayerInfoCard (const std::string &jsonPayload,
         TemplateRuntimeObserverInterface::AudioPlayerInfo info)
 {
 
+}
+
+void ThunderInputManager::onSpeakerSettingsChanged(const alexaClientSDK::avsCommon::sdkInterfaces::SpeakerManagerObserverInterface::Source& source,const alexaClientSDK::avsCommon::sdkInterfaces::ChannelVolumeInterface::Type& type,const alexaClientSDK::avsCommon::sdkInterfaces::SpeakerInterface::SpeakerSettings& settings)
+{
+    XLOGD_DEBUG("Speaker settings are changed: \n");
+    ismute = settings.mute;
+        
 }
 
 void ThunderInputManager::clearRenderTemplateCard()
