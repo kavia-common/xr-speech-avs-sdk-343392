@@ -17,7 +17,7 @@
 [Unit]
 Description=RDK alexa daemon
 Wants=ctrlm-main.service
-After=securemount.service udev.service
+After=securemount.service udev.service dsmgr.service
 Before=ctrlm-main.service
 
 [Service]

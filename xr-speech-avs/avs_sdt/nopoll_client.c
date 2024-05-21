@@ -39,6 +39,22 @@ noPollMsg * previous_msg = NULL;
 
 void *nopollThreadFun(void *vargp)
 {
+    if(!Check_Connection_Status())
+    {
+        XLOGD_INFO("Re-trigger connection with server....");
+        while(!retrigger_connection())
+        {
+            XLOGD_ERROR("Connection retrigger failed....");
+            sleep(5);
+        }
+        
+        XLOGD_INFO("Re-trigger sucess...!!!!");
+        
+    }
+    else if (! nopoll_conn_set_sock_block (nopoll_conn_socket (client), nopoll_false)) {
+        XLOGD_ERROR("ERROR: failed to configure non-blocking state to connection..\n");
+    }
+
     /* process events */
     nopoll_loop_wait (ctx, 0);
 }
@@ -143,21 +159,15 @@ bool Initialize_Client(void)
     //XLOGD_DEBUG(SDT_WS_PORT);
     /* create the context */
     ctx = nopoll_ctx_new ();
-    /* call to create a client */
-    client = nopoll_conn_new (ctx, NP_SERVER_ADDR, SDT_WS_PORT, NULL, NULL, NULL, NULL);
-    if (! nopoll_conn_is_ok (client)) {
-        XLOGD_ERROR("ERROR: Expected to find proper client connection status, but found..\n");
+    if(ctx == NULL){
+        XLOGD_ERROR("ERROR: Context creation failed ");
         return false;
     }
+    /* call to create a client */
+    client = nopoll_conn_new (ctx, NP_SERVER_ADDR, SDT_WS_PORT, NULL, NULL, NULL, NULL);
 
     /* set on message received */
     nopoll_ctx_set_on_msg (ctx, listener_on_message, NULL);
-
-    if (! nopoll_conn_set_sock_block (nopoll_conn_socket (client), nopoll_false)) {
-        XLOGD_ERROR("ERROR: failed to configure non-blocking state to connection..\n");
-        return nopoll_false;
-    } /* end if */
-        
         
     /* process events */
     //nopoll_loop_wait (ctx, 0);
