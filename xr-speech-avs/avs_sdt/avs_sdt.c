@@ -332,4 +332,10 @@ bool avs_sdt_send_msg(const char *msg)
     }
     return no_poll_send_text_msg(msg,strlen(msg));
 }
-
+//set weak pointer for vmic calls
+WEAK_ALIAS( avs_sdt_create, vmic_sdt_create);
+WEAK_ALIAS( avs_sdt_update_mask_pii, vmic_sdt_update_mask_pii);
+WEAK_ALIAS( avs_sdt_handlers, vmic_sdt_handlers);
+WEAK_ALIAS( avs_sdt_destroy, vmic_sdt_destroy);
+//vmic_sdt_send_msg need to be added in vmic
+WEAK_ALIAS( avs_sdt_send_msg, vmic_sdt_send_msg);
